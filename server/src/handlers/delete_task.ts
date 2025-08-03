@@ -1,10 +1,29 @@
 
+import { db } from '../db';
+import { tasksTable } from '../db/schema';
 import { type DeleteTaskInput } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function deleteTask(input: DeleteTaskInput): Promise<{ success: boolean }> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is deleting a task from the database by ID.
-    // It should return { success: true } if the task was deleted successfully.
-    // Should throw an error if the task with given ID doesn't exist.
-    return Promise.resolve({ success: true });
-}
+export const deleteTask = async (input: DeleteTaskInput): Promise<{ success: boolean }> => {
+  try {
+    // First check if the task exists
+    const existingTask = await db.select()
+      .from(tasksTable)
+      .where(eq(tasksTable.id, input.id))
+      .execute();
+
+    if (existingTask.length === 0) {
+      throw new Error(`Task with ID ${input.id} not found`);
+    }
+
+    // Delete the task
+    await db.delete(tasksTable)
+      .where(eq(tasksTable.id, input.id))
+      .execute();
+
+    return { success: true };
+  } catch (error) {
+    console.error('Task deletion failed:', error);
+    throw error;
+  }
+};

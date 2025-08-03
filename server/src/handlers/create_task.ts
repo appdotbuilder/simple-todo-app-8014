@@ -1,17 +1,26 @@
 
+import { db } from '../db';
+import { tasksTable } from '../db/schema';
 import { type CreateTaskInput, type Task } from '../schema';
 
-export async function createTask(input: CreateTaskInput): Promise<Task> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new task and persisting it in the database.
-    // It should insert the task with title, description (nullable), and default completed = false
-    // and return the created task with generated ID and timestamps.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+export const createTask = async (input: CreateTaskInput): Promise<Task> => {
+  try {
+    // Insert task record
+    const result = await db.insert(tasksTable)
+      .values({
         title: input.title,
         description: input.description,
-        completed: false, // Default value
-        created_at: new Date(), // Placeholder date
-        updated_at: new Date() // Placeholder date
-    } as Task);
-}
+        completed: false, // Default value from schema
+        // created_at and updated_at will be set automatically by defaultNow()
+      })
+      .returning()
+      .execute();
+
+    // Return the created task
+    const task = result[0];
+    return task;
+  } catch (error) {
+    console.error('Task creation failed:', error);
+    throw error;
+  }
+};
